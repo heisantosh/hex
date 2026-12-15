@@ -5,6 +5,12 @@
 Hex is local voice dictation for Mac, Windows and Linux. Hold a key, speak, and
 it pastes.
 
+> **Personal Intel Mac build.** This copy of Hex is patched so it builds and
+> dictates on a 2019 Intel MacBook Pro (`MacBookPro16,1`: Core i9-9980HK,
+> Radeon Pro 5500M) running macOS 26.7.3. That machine's AMD GPU returns empty
+> transcripts on the Metal path, so this build transcribes on the CPU. What
+> changed and why: [INTEL-MACOS.md](INTEL-MACOS.md).
+
 ## How it works
 
 - hold the shortcut, speak, then let go

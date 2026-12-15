@@ -95,17 +95,28 @@ url_scheme=hex
 plutil -replace NSCameraUsageDescription -string "Hex mirrors and records a cabled iPhone's screen for a capture." "$bundle/Contents/Info.plist"
 rm -rf "$icon_output"
 mkdir -p "$icon_output"
-xcrun actool "$root/app/AppIcon.icon" \
-  --compile "$icon_output" \
-  --platform macosx \
-  --minimum-deployment-target 15.0 \
-  --app-icon AppIcon \
-  --standalone-icon-behavior all \
-  --output-partial-info-plist "$icon_info" \
-  --output-format human-readable-text \
-  --warnings \
-  --notices >&2
-cp "$icon_output/AppIcon.icns" "$icon_output/Assets.car" "$bundle/Contents/Resources/"
+if xcrun --find actool >/dev/null 2>&1; then
+  xcrun actool "$root/app/AppIcon.icon" \
+    --compile "$icon_output" \
+    --platform macosx \
+    --minimum-deployment-target 15.0 \
+    --app-icon AppIcon \
+    --standalone-icon-behavior all \
+    --output-partial-info-plist "$icon_info" \
+    --output-format human-readable-text \
+    --warnings \
+    --notices >&2
+  cp "$icon_output/AppIcon.icns" "$icon_output/Assets.car" "$bundle/Contents/Resources/"
+else
+  iconset="$icon_output/AppIcon.iconset"
+  mkdir -p "$iconset"
+  for size in 16 32 128 256 512; do
+    sips -z "$size" "$size" "$root/app/AppIcon.icon/Assets/Image.png" --out "$iconset/icon_${size}x${size}.png" >/dev/null
+    double=$((size * 2))
+    sips -z "$double" "$double" "$root/app/AppIcon.icon/Assets/Image.png" --out "$iconset/icon_${size}x${size}@2x.png" >/dev/null
+  done
+  iconutil -c icns "$iconset" -o "$bundle/Contents/Resources/AppIcon.icns"
+fi
 
 sign "$bundle/Contents/Library/HexMicrophone.driver"
 # Hex runs it only to decode the capture's movie, which needs no

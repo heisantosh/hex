@@ -123,12 +123,23 @@ fn main() {
     println!("cargo:rustc-link-lib=framework=EventKit");
     compile_permission_guide();
     println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
-    for runtime in ["swift-5.5/macosx", "swift/macosx"] {
-        let swift_runtime = format!(
-            "{}/Toolchains/XcodeDefault.xctoolchain/usr/lib/{runtime}",
+    for prefix in [
+        format!(
+            "{}/Toolchains/XcodeDefault.xctoolchain/usr/lib",
             developer_dir.trim()
-        );
-        println!("cargo:rustc-link-arg=-Wl,-rpath,{swift_runtime}");
+        ),
+        format!("{}/usr/lib", developer_dir.trim()),
+    ] {
+        let swift_lib = format!("{prefix}/swift/macosx");
+        if PathBuf::from(&swift_lib).exists() {
+            println!("cargo:rustc-link-search=native={swift_lib}");
+        }
+        for runtime in ["swift-5.5/macosx", "swift/macosx"] {
+            let swift_runtime = format!("{prefix}/{runtime}");
+            if PathBuf::from(&swift_runtime).exists() {
+                println!("cargo:rustc-link-arg=-Wl,-rpath,{swift_runtime}");
+            }
+        }
     }
 }
 

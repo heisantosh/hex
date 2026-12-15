@@ -1291,10 +1291,19 @@ impl Parakeet {
         } else {
             transcribe_cpp::disable_logging();
         }
+        // Intel Macs have no working Metal path for transcribe.cpp: on an AMD
+        // Radeon Pro 5500M the model loads and runs but every transcript comes
+        // back empty, which Hex reads as "no speech". Apple Silicon keeps
+        // Metal; an Intel Mac transcribes on the CPU (local patch).
+        let backend = if cfg!(target_arch = "x86_64") {
+            Backend::Cpu
+        } else {
+            Backend::Metal
+        };
         let model = Model::load_with(
             model_path,
             &ModelOptions {
-                backend: Backend::Metal,
+                backend,
                 ..Default::default()
             },
         )
@@ -1305,9 +1314,13 @@ impl Parakeet {
             )
         })?;
         let device = model.device()?;
-        if device.kind != "metal" {
+        let expected_kind = match backend {
+            Backend::Cpu => "cpu",
+            _ => "metal",
+        };
+        if device.kind != expected_kind {
             return Err(eyre!(
-                "transcription model selected {} ({}) instead of Metal",
+                "transcription model selected {} ({}) instead of {expected_kind}",
                 device.kind,
                 device.name
             ));
